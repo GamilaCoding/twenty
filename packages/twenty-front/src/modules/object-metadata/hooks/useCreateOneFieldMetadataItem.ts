@@ -5,6 +5,7 @@ import {
 } from '~/generated-metadata/graphql';
 
 import { useMetadataErrorHandler } from '@/metadata-error-handler/hooks/useMetadataErrorHandler';
+import { useInvalidateMetadataStore } from '@/metadata-store/hooks/useInvalidateMetadataStore';
 import { useUpdateMetadataStoreDraft } from '@/metadata-store/hooks/useUpdateMetadataStoreDraft';
 import { type FlatFieldMetadataItem } from '@/metadata-store/types/FlatFieldMetadataItem';
 import { type MetadataRequestResult } from '@/object-metadata/types/MetadataRequestResult';
@@ -23,6 +24,7 @@ export const useCreateOneFieldMetadataItem = () => {
   const { handleMetadataError } = useMetadataErrorHandler();
   const { enqueueToast } = useToast();
   const { addToDraft, applyChanges } = useUpdateMetadataStoreDraft();
+  const { invalidateMetadataStore } = useInvalidateMetadataStore();
 
   const createOneFieldMetadataItem = async (
     input: CreateFieldInput,
@@ -55,6 +57,13 @@ export const useCreateOneFieldMetadataItem = () => {
           ],
         });
         applyChanges();
+
+        if (
+          isDefined(createdField.relation) ||
+          (createdField.morphRelations?.length ?? 0) > 0
+        ) {
+          invalidateMetadataStore(['fieldMetadataItems']);
+        }
       }
 
       return {
